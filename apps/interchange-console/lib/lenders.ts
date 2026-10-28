@@ -58,7 +58,7 @@ export type LenderDoor = {
 export const LENDER_DOORS: LenderDoor[] = [
   {
     slug: "axe",
-    name: "Axe Capital",
+    name: "Axe Micro-Enterprise Ltd",
     // Boresha and Stawi. Prefixed because a bare 3003 is Micromart Check-off on
     // Micromart's server — see connected-suite lib/interchange/members.ts.
     members: ["KE/LENDER/AXE-3003", "KE/LENDER/AXE-3004"],
@@ -78,8 +78,8 @@ export const LENDER_DOORS: LenderDoor[] = [
       file: "/images/doors/axe/interchange.webp",
       width: 1400,
       height: 1120,
-      alt: "An Axe Capital credit officer at her desk holding an Interchange report, beside an Axe banner reading Trusted Credit Decisions",
-      caption: "Trusted credit decisions · Axe Capital",
+      alt: "An Axe Micro-Enterprise Ltd credit officer at her desk holding an Interchange report, beside an Axe banner reading Trusted Credit Decisions",
+      caption: "Trusted credit decisions · Axe Micro-Enterprise Ltd",
       website: "https://axemicroenterprise.com/",
     },
   },

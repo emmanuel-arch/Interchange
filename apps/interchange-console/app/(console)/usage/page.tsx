@@ -220,7 +220,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
                           {CHARGEABLE.includes(r.state) ? kes(r.totalKes) : "—"}
                           {CHARGEABLE.includes(r.state) && r.totalKes > 0 && (
                             <span className="block text-[10px] text-white/40">
-                              bureau {kes(r.bureauKes)} + fee {kes(r.feeKes)}
+                              bureau net {kes(r.bureauKes)} + taxes and fees {kes(r.feeKes)}
                             </span>
                           )}
                         </td>

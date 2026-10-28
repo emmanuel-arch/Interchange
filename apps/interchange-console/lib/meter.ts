@@ -18,15 +18,22 @@
 //   · settleMeter() then records what really happened: billed, re-served from
 //     the store (no new charge), or not billed (refusal, outage, replay).
 //
-// PRICES are the contract holder's rate card (lib/codes/metropol-rate-card.ts)
-// for the bureau reports that actually answered, plus the Interchange's stated
-// fee for the report type — net, before excise and VAT, exactly as the report
-// catalogue quotes them to a member before they ask.
+// PRICES (27 Oct 2026) are the Interchange API Rate Card for the bureau reports
+// that actually answered (cardSplit in lib/codes/metropol-rate-card.ts), the
+// same card the catalogue quotes to a member before they ask. On a row:
+//   bureauKes  the bureau's NET price for those reports. Its excise and VAT, the
+//              contract-holder fee and the Interchange fee all follow from it,
+//              which is how the holder's monthly settlement is worked out.
+//   totalKes   what BirgenAI Hub bills the member: the card price — or nothing
+//              for the contract holder's own books, which pay the bureau directly
+//              and carry no Interchange fee (TC-FPA-2026-02, 9.8).
+//   feeKes     everything the bill carries above the bureau's net price.
 // ─────────────────────────────────────────────────────────────────────────────
 import { createHash } from "node:crypto";
 import type { MeterChannel, MeterState } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { cardCost } from "@/lib/codes/metropol-rate-card";
+import { cardSplit } from "@/lib/codes/metropol-rate-card";
+import { lenderDoorForMember } from "@/lib/lenders";
 import type { InterchangeReport } from "@/lib/reports/catalogue";
 
 /** Who asked for a reading, as the channel that carried it reports them. */
@@ -87,11 +94,24 @@ export function actorFrom(raw: unknown, channel: MeterChannel): MeterActor {
   };
 }
 
-/** What the reading costs when billed: the answered reports on the card, plus our fee. */
-export function priceOf(def: Pick<InterchangeReport, "interchangeFee" | "bureauReports">, answered: number[]) {
-  const bureauKes = Math.round(cardCost(answered).net);
-  const feeKes = Math.round(def.interchangeFee);
-  return { bureauKes, feeKes, totalKes: bureauKes + feeKes };
+/**
+ * Is this member one of the bureau contract holder's own books? The holder is
+ * INTERCHANGE_BUREAU_MEMBER; its sister books (Micromart's 3002 and 3005) are
+ * the same company on the same subscription, so they count as the holder too.
+ */
+export function isContractHolderBook(memberCode: string | null | undefined): boolean {
+  const holder = process.env.INTERCHANGE_BUREAU_MEMBER?.trim().toUpperCase();
+  const code = memberCode?.trim().toUpperCase();
+  if (!holder || !code) return false;
+  return (lenderDoorForMember(holder)?.members ?? [holder]).includes(code);
+}
+
+/** What the reading costs when billed: the answered reports at the card, or nothing for the holder. */
+export function priceOf(answered: number[], memberCode: string | null | undefined) {
+  const card = cardSplit(answered);
+  const bureauKes = Math.round(card.bureauNetKes);
+  const totalKes = isContractHolderBook(memberCode) ? 0 : Math.round(card.cardKes);
+  return { bureauKes, feeKes: Math.max(0, totalKes - bureauKes), totalKes };
 }
 
 /**
@@ -109,7 +129,7 @@ export async function openMeter(args: {
   // A month that ended since the last reading is closed before this one opens,
   // so a statement is never written while its month is still taking rows.
   await lockClosedPeriods().catch((e) => console.error("[meter] lock failed:", e));
-  const price = priceOf(args.def, args.def.bureauReports);
+  const price = priceOf(args.def.bureauReports, args.member.code);
   const row = await prisma.usageMeter.create({
     data: {
       period: periodOf(),
@@ -150,8 +170,13 @@ export async function settleMeter(
     detail?: string | null;
   },
 ): Promise<void> {
-  const price =
-    outcome.state === "BILLED" ? priceOf(outcome.def, outcome.answered) : { bureauKes: 0, feeKes: 0, totalKes: 0 };
+  let price = { bureauKes: 0, feeKes: 0, totalKes: 0 };
+  if (outcome.state === "BILLED") {
+    // The member decides the price (the holder pays the bureau, not us), and the
+    // row already names it — so no caller has to pass it twice.
+    const row = await prisma.usageMeter.findUnique({ where: { id }, select: { memberCode: true } }).catch(() => null);
+    price = priceOf(outcome.answered, row?.memberCode);
+  }
   await prisma.usageMeter
     .update({
       where: { id },

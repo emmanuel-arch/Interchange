@@ -11,6 +11,7 @@ import { readJson, refusalOr, sessionOr401 } from "@/lib/console/http";
 import { actingMember, classify, liveConsent, tokenFor } from "@/lib/console/subject";
 import { resolveInBook, type BookMatch } from "@/lib/console/resolve";
 import { REPORTS, quote } from "@/lib/reports/catalogue";
+import { isContractHolderBook } from "@/lib/meter";
 
 export const runtime = "nodejs";
 
@@ -81,7 +82,7 @@ export async function POST(request: NextRequest) {
         name: r.name,
         answers: r.answers,
         bureauReports: r.bureauReports,
-        quote: quote(r.type, { contributing: true }),
+        quote: quote(r.type, { contributing: true, holder: isContractHolderBook(member.code) }),
         held: held ? { pulledAt: held.pulledAt.toISOString(), expiresAt: held.expiresAt.toISOString() } : null,
       };
     });

@@ -80,7 +80,7 @@ export const LETTERHEAD: Letterhead = {
 //
 // ── PER MEMBER, NOT A CONSTANT ───────────────────────────────────────────────
 // The obvious shortcut — swap the operator's details for Micromart's — would put
-// Micromart's registered address on a report Axe Capital pulled about Axe's own
+// Micromart's registered address on a report Axe Micro-Enterprise Ltd pulled about Axe's own
 // applicant. One lender's letterhead on a competitor's credit file is not a
 // cosmetic mistake. So the requesting member's code selects the block, and a
 // member whose details have not been recorded falls back to the operator's,

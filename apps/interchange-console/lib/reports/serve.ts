@@ -33,7 +33,7 @@ import { freshPull, recordPull } from "@/lib/reports/store";
 import type { BureauFile } from "@/lib/reports/bureau";
 import { IX_CODES, ixError, type IxCodeKey } from "@/lib/codes/interchange";
 import { normaliseApiCode } from "@/lib/codes/metropol";
-import { openMeter, settleMeter, type MeterActor } from "@/lib/meter";
+import { isContractHolderBook, openMeter, settleMeter, type MeterActor } from "@/lib/meter";
 
 const FORMATS: ReportFormat[] = ["json", "html", "pdf", "bundle"];
 
@@ -222,7 +222,7 @@ export async function serveReport({ caller, body, requestDigest, callerSignature
         documentJson = {
           ...structuredJson(doc.meta, reportType),
           file,
-          quote: quote(reportType, { contributing: true }),
+          quote: quote(reportType, { contributing: true, holder: isContractHolderBook(caller.code) }),
           stored: {
             pulled_at: stored.pulledAt.toISOString(),
             expires_at: stored.expiresAt.toISOString(),
@@ -309,7 +309,7 @@ export async function serveReport({ caller, body, requestDigest, callerSignature
         documentJson = {
           ...structuredJson(doc.meta, reportType),
           file,
-          quote: quote(reportType, { contributing: true }),
+          quote: quote(reportType, { contributing: true, holder: isContractHolderBook(caller.code) }),
           ...(includeWire ? { wire } : {}),
         };
         if (format !== "json") html = renderReportHtml(doc);
@@ -373,7 +373,7 @@ export async function serveReport({ caller, body, requestDigest, callerSignature
         source: sourceLabel,
       });
 
-      documentJson = { ...structuredJson(doc.meta, reportType), exposure: e, quote: quote(reportType, { contributing: true }) };
+      documentJson = { ...structuredJson(doc.meta, reportType), exposure: e, quote: quote(reportType, { contributing: true, holder: isContractHolderBook(caller.code) }) };
       if (format !== "json") html = renderReportHtml(doc);
     }
   } catch (e) {

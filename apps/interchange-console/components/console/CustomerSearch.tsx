@@ -490,11 +490,11 @@ export default function CustomerSearch({
             {confirm.quote && (
               <dl className="mt-4 space-y-1.5 rounded-xl border border-[color:var(--ink)]/10 px-4 py-3 text-[13px]">
                 <div className="flex justify-between">
-                  <dt className="text-[color:var(--ink-muted)]">Metropol report{confirm.bureauReports.length > 1 ? `s ${confirm.bureauReports.join(", ")}` : ` ${confirm.bureauReports[0]}`}</dt>
+                  <dt className="text-[color:var(--ink-muted)]">Metropol report{confirm.bureauReports.length > 1 ? `s ${confirm.bureauReports.join(", ")}` : ` ${confirm.bureauReports[0]}`}, with excise and VAT</dt>
                   <dd className="tabular-nums text-[color:var(--ink)]">{kes(confirm.quote.bureauCost)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[color:var(--ink-muted)]">Interchange fee</dt>
+                  <dt className="text-[color:var(--ink-muted)]">Contract-holder and Interchange fees</dt>
                   <dd className="tabular-nums text-[color:var(--ink)]">{kes(confirm.quote.interchangeFee)}</dd>
                 </div>
                 <div className="flex justify-between border-t border-[color:var(--ink)]/10 pt-1.5 font-semibold">

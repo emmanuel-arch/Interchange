@@ -62,7 +62,7 @@ question lenders actually have.
 
 ## Still to confirm
 
-1. **Axe Capital** sits on `213.148.17.54`, not `.198` — assess separately.
+1. **Axe Micro-Enterprise Ltd** sits on `213.148.17.54`, not `.198` — assess separately.
 2. **NJB** is the largest book on `.198` and was not on the original founding
    list. Worth understanding who they are before approaching.
 3. Whether the `.198` entities are separate legal entities or trading names

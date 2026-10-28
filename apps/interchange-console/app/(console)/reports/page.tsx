@@ -67,9 +67,9 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
               <th className="text-left font-normal px-5 py-2.5">Type</th>
               <th className="text-left font-normal py-2.5">Report</th>
               <th className="text-left font-normal py-2.5">Source</th>
-              <th className="text-right font-normal py-2.5">Bureau cost</th>
-              <th className="text-right font-normal py-2.5">Our fee</th>
-              <th className="text-right font-normal py-2.5">Per call</th>
+              <th className="text-right font-normal py-2.5">Bureau, with taxes</th>
+              <th className="text-right font-normal py-2.5">Holder + Interchange</th>
+              <th className="text-right font-normal py-2.5">Card price</th>
               <th className="text-left font-normal px-5 py-2.5">State</th>
             </tr>
           </thead>

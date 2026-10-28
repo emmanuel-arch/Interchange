@@ -26,15 +26,27 @@
 //      buried in a blended rate. A member who wants the bureau relationship
 //      themselves can go and get one — the point is that they do not have to.
 //
-// ── ON THE PRICES BELOW ──────────────────────────────────────────────────────
-// `bureauCost` is Metropol's price for the report set, NET, from their rate card
-// ("MICROMART API Rate Card – V2", lib/codes/metropol-rate-card.ts) — derived
-// from each entry's own `bureauReports`, never typed beside it. 16% VAT and 10%
-// excise come on top (grossOf). Report 16 is not on the card, so a bundle that
-// includes it is priced WITHOUT it and says so rather than guessing.
+// ── ON THE PRICES BELOW (27 Oct 2026) ────────────────────────────────────────
+// Every bureau-backed price is the Interchange API Rate Card
+// (INTERCHANGE_CARD in lib/codes/metropol-rate-card.ts), summed over the entry's
+// own `bureauReports` — never typed beside it. `bureauCost` is the bureau's
+// charge for those reports WITH its excise and VAT, which the contract holder
+// pays and is reimbursed; `interchangeFee` is everything above it (the
+// contract-holder fee and the Interchange fee). The two add up to the card.
+//
+// Until 27 Oct the fee sat on Metropol's NET price, so a report 8 billed 110
+// while the contract holder paid Metropol 127.60 for it: every pull a member
+// made on another's contract cost the holder money. Report 16 is not on either
+// card, so a bundle that includes it is priced WITHOUT it and says so.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { cardCost } from "@/lib/codes/metropol-rate-card";
+import { cardCost, cardSplit } from "@/lib/codes/metropol-rate-card";
+
+/** Card pricing for a report assembled from these bureau reports. */
+function priced(bureauReports: number[]): { bureauCost: number; interchangeFee: number } {
+  const s = cardSplit(bureauReports);
+  return { bureauCost: s.bureauGrossKes, interchangeFee: Math.round((s.cardKes - s.bureauGrossKes) * 100) / 100 };
+}
 
 export type ReportSource =
   /** Computed from members' live books. No third party, no marginal cost. */
@@ -67,9 +79,9 @@ export type InterchangeReport = {
   /** Metropol report types this is assembled from, where source involves the bureau. */
   bureauReports: number[];
   formats: ReportFormat[];
-  /** What Metropol charge for the nearest equivalent, indicative, KES. */
+  /** The bureau's charge for `bureauReports`, with its excise and VAT, KES. Reimbursed to the contract holder. */
   bureauCost: number;
-  /** The Interchange's fee on top, KES. Zero where the answer costs us nothing. */
+  /** Everything above the bureau's charge: the contract-holder fee and the Interchange fee, KES. */
   interchangeFee: number;
   /** False while specified but not yet answering. */
   live: boolean;
@@ -87,8 +99,7 @@ export const REPORTS: InterchangeReport[] = [
     requiredScopes: ["kyc.verify"],
     bureauReports: [1],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([1]).net,
-    interchangeFee: 2,
+    ...priced([1]),
     live: true,
   },
   {
@@ -100,8 +111,7 @@ export const REPORTS: InterchangeReport[] = [
     requiredScopes: ["ecosystem.exposure"],
     bureauReports: [],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([]).net,
-    interchangeFee: 0,
+    ...priced([]),
     live: true,
     edge: "Live from member books, where the bureau's equivalent is a monthly submission cycle behind.",
   },
@@ -114,8 +124,7 @@ export const REPORTS: InterchangeReport[] = [
     requiredScopes: ["ecosystem.exposure", "mpesa.crunch", "model.train"],
     bureauReports: [3],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([3]).net,
-    interchangeFee: 5,
+    ...priced([3]),
     live: false,
     edge: "Reason codes from SHAP, and a model trained on outcomes the bureau never sees — including loans other members declined.",
   },
@@ -128,8 +137,7 @@ export const REPORTS: InterchangeReport[] = [
     requiredScopes: ["mpesa.crunch"],
     bureauReports: [11],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([11]).net,
-    interchangeFee: 10,
+    ...priced([11]),
     live: false,
     edge: "M-Pesa statement features computed from the rail itself, not a bureau's income model.",
   },
@@ -147,8 +155,7 @@ export const REPORTS: InterchangeReport[] = [
     // which is the question most officer reviews actually turn on.
     bureauReports: [8],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([8]).net,
-    interchangeFee: 10,
+    ...priced([8]),
     live: true,
     edge:
       "The same bureau bytes a direct Metropol integration returns, re-read as a decision: live totals, concentration, arrears staleness, and the accounts that actually carry the risk.",
@@ -164,8 +171,7 @@ export const REPORTS: InterchangeReport[] = [
     // score that 12 omits; 11 carries income; 16 carries the instalment load.
     bureauReports: [12, 8, 11, 16],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([12, 8, 11, 16]).net,
-    interchangeFee: 35,
+    ...priced([12, 8, 11, 16]),
     live: true,
     edge:
       "Totals, concentration, staleness and stacking velocity computed on top of the bureau's own fields — none of which appear on Metropol's own report.",
@@ -179,8 +185,7 @@ export const REPORTS: InterchangeReport[] = [
     requiredScopes: ["ecosystem.exposure"],
     bureauReports: [],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([]).net,
-    interchangeFee: 0,
+    ...priced([]),
     live: true,
     edge: "No bureau can sell this. It is answered from live books in under half a second, and it is free at the point of use.",
   },
@@ -193,8 +198,7 @@ export const REPORTS: InterchangeReport[] = [
     requiredScopes: ["ecosystem.exposure"],
     bureauReports: [],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([]).net,
-    interchangeFee: 0,
+    ...priced([]),
     live: false,
     edge: "Applications across members in the last 30 days, approved and declined. A bureau sees neither.",
   },
@@ -207,8 +211,7 @@ export const REPORTS: InterchangeReport[] = [
     requiredScopes: ["collections.contact"],
     bureauReports: [],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([]).net,
-    interchangeFee: 0,
+    ...priced([]),
     live: false,
     edge:
       "Built on 1.34M call dispositions and 150K promises-to-pay already in CollectBox. Note the number collision: Metropol's own report 22 is a 12-month account history and is NOT in Micromart's contract (E029).",
@@ -222,8 +225,7 @@ export const REPORTS: InterchangeReport[] = [
     requiredScopes: ["ecosystem.exposure", "model.train"],
     bureauReports: [],
     formats: ["json", "pdf", "html", "bundle"],
-    bureauCost: cardCost([]).net,
-    interchangeFee: 0,
+    ...priced([]),
     live: false,
   },
 ];
@@ -251,16 +253,23 @@ export type Quote = {
  * member and refused outright for one that has stopped — the gate decides that,
  * not this function. What is priced here is the part with a real marginal cost.
  */
-export function quote(type: number, opts: { contributing: boolean; tariffLoaded?: boolean } = { contributing: true }): Quote | null {
+export function quote(
+  type: number,
+  opts: { contributing: boolean; tariffLoaded?: boolean; holder?: boolean } = { contributing: true },
+): Quote | null {
   const r = reportByType(type);
   if (!r) return null;
   const free = r.source === "ecosystem" && opts.contributing;
+  // The contract holder pulls on its own subscription: the bureau bills it
+  // directly and the Interchange charges it nothing (TC-FPA-2026-02, 9.8). Its
+  // cost is the bureau's charge alone, and that is what it is shown.
+  const fee = free || opts.holder ? 0 : r.interchangeFee;
   return {
     type: r.type,
     name: r.name,
     bureauCost: free ? 0 : r.bureauCost,
-    interchangeFee: free ? 0 : r.interchangeFee,
-    total: free ? 0 : r.bureauCost + r.interchangeFee,
+    interchangeFee: fee,
+    total: free ? 0 : Math.round((r.bureauCost + fee) * 100) / 100,
     freeAtPointOfUse: free,
     // "metropol" whenever the rate card prices every report in the set; a bundle
     // holding an unpriced one (16) is flagged rather than quoted as though whole.
