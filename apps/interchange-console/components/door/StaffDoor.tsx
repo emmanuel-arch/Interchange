@@ -205,7 +205,7 @@ export default function StaffDoor({ lender, next }: { lender: DoorLender | null;
       </GlassButton>
 
       <p className="mt-5 flex items-center gap-1.5 text-[11.5px] text-[#6c6c79]">
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> One BirgenAI ID across the estate · every sign-in and every query audited
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> One Site ID across the estate · every sign-in and every query audited
       </p>
     </div>
   );
